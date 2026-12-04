@@ -48,8 +48,9 @@ a security proof. Treat all output as research material.
 
 ## Platform support
 
-Supported: **64-bit Windows** with **Visual Studio 2022** (MSVC 19.4x),
-CMake >= 3.28, and Ninja. CI pins `windows-2022`. `src/core/random.cpp`
+Supported: **64-bit Windows** with **Visual Studio 2022** (MSVC 19.x)
+and CMake >= 3.28. Ninja is optional. CI pins `windows-2022`.
+`src/core/random.cpp`
 deliberately fails to compile on non-Windows platforms because no other
 CSPRNG backend is implemented. Linux, macOS, ARM64, and 32-bit builds are
 not supported.
@@ -157,25 +158,46 @@ artifact only; no key material is derived from it (see docs/hodge.md).
 
 ## Build (Windows / MSVC)
 
+Requirements: 64-bit Windows, Visual Studio 2022 with the **Desktop
+development with C++** workload, and CMake >= 3.28. The presets use the
+Visual Studio 2022 generator; Ninja is not required. This matches CI
+(`.github/workflows/ci.yml`), which runs on `windows-2022`.
+
+Quick start:
+
 ```powershell
-# one-shot configure + build + test (Release)
+# configure + build + test (Release)
 powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\build.ps1 -Config Release
 
-# build only
+# Debug, or build without running tests
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\build.ps1 -Config Debug
 powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\build.ps1 -Config Release -NoTest
 ```
 
-Requires Visual Studio 2022 (MSVC 19.4x), CMake >= 3.28, Ninja. CI
-(`.github/workflows/ci.yml`) builds and runs the same suites on
-`windows-latest` with the Visual Studio generator. The build
-presets pin the toolchain; `scripts/devshell.ps1` imports the MSVC
-environment into the current shell.
+The helper locates Visual Studio through `vswhere.exe` and uses CMake from
+`PATH` or from the Visual Studio installation. There are no machine-specific
+paths in `CMakePresets.json`.
 
+To drive CMake manually, use a **Developer PowerShell for VS 2022**, or
+load the helper environment first if `cmake` is not on `PATH`:
+
+```powershell
+. .\scripts\devshell.ps1
+cmake --preset vs2022-x64
+cmake --build --preset vs2022-release
+ctest --preset vs2022-release
+```
+
+For a Debug build, use `--preset vs2022-debug` for both build and test.
+`scripts/devshell.ps1` imports the MSVC, CMake, and (if present) Ninja
+environment into the current PowerShell.
+
+Artifacts are written under `build\vs2022-x64\Release\` (or `Debug\`).
 Run the tests and the known-answer self-test:
 
 ```powershell
-.\build\msvc-x64-release\geodesic_tests.exe
-.\build\msvc-x64-release\geodesic.exe selftest
+.\build\vs2022-x64\Release\geodesic_tests.exe
+.\build\vs2022-x64\Release\geodesic.exe selftest
 ```
 
 ## Command line
@@ -214,18 +236,18 @@ docs/hodge.md and is not used by any cryptographic code path.
 
 ```powershell
 # keypair with the secret key sealed under a passphrase
-.\build\msvc-x64-release\geodesic.exe keygen C:\keys\vault --passphrase
+.\build\vs2022-x64\Release\geodesic.exe keygen C:\keys\vault --passphrase
 
 # verify the public key out of band
-.\build\msvc-x64-release\geodesic.exe fingerprint C:\keys\vault.pk
+.\build\vs2022-x64\Release\geodesic.exe fingerprint C:\keys\vault.pk
 
 # seal and open (prompts for the passphrase)
-.\build\msvc-x64-release\geodesic.exe seal C:\keys\vault.pk report.pdf report.gpq
-.\build\msvc-x64-release\geodesic.exe open C:\keys\vault.sk report.gpq report.pdf
+.\build\vs2022-x64\Release\geodesic.exe seal C:\keys\vault.pk report.pdf report.gpq
+.\build\vs2022-x64\Release\geodesic.exe open C:\keys\vault.sk report.gpq report.pdf
 
 # derive a WireGuard PresharedKey, then install it as [Peer] PresharedKey
-.\build\msvc-x64-release\geodesic.exe preshared-encaps C:\keys\vault.pk wg.ct wg.psk
-.\build\msvc-x64-release\geodesic.exe preshared-decaps C:\keys\vault.sk wg.ct wg.psk
+.\build\vs2022-x64\Release\geodesic.exe preshared-encaps C:\keys\vault.pk wg.ct wg.psk
+.\build\vs2022-x64\Release\geodesic.exe preshared-decaps C:\keys\vault.sk wg.ct wg.psk
 ```
 
 A KEM is not a signature: `seal` cannot tell you who wrote a container, so

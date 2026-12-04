@@ -16,8 +16,9 @@ adapter (`toyfp.cpp`, `constants.h`), and an `action_raw()` wrapper used by
 the driver. The KEM, encodings and transcript logic are not part of this
 harness.
 
-Everything else (`toyd.cpp`, `toytime.cpp`, the parameter-search and
-cross-check scripts) is original to this repository.
+Everything else (`toyd.cpp`, `toytime.cpp`) is original to this
+repository. The parameter-search and cross-check scripts used during the
+analysis were kept in a local scratch area and are not shipped.
 
 ## Toy parameters
 
@@ -37,9 +38,10 @@ implementation (unused digits zero), so packing/decoding is exercised.
 
 ## Build
 
+Open a **Developer PowerShell for VS 2022**, change to this directory, and
+run:
+
 ```batch
-call D:\VisualStudio\VC\Auxiliary\Build\vcvars64.bat
-cd /d D:\Projects\Encryption\analysis\toy
 if not exist buildobj mkdir buildobj
 cl /nologo /std:c++20 /MD /W4 /EHsc /D_CRT_SECURE_NO_WARNINGS /I . ^
    /Tp csidh.c /Tp mont.c /Tp ui.c /Tp toyfp.cpp /Tp toyd.cpp ^

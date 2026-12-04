@@ -115,9 +115,8 @@ Field arithmetic, Montgomery ladder (`xDBL`, `xADD`, `xDBLADD`, `xMUL`),
 isogeny evaluation (`xisog`) and the two-pass action follow the
 public-domain CSIDH reference implementation by Wouter Castryck, Tanja Lange,
 Chloe Martindale, Lorenz Panny and Joost Renes, distributed with a public
-domain LICENSE. The reference sources adapted here live in
-`build/scratch/ref/` (clean copy) and `build/scratch/refport/` (MSVC port
-used for differential testing). The field representation, KEM construction,
+domain LICENSE. The adapted reference sources were kept in local scratch
+during development (not shipped). The field representation, KEM construction,
 encodings, transcript hashing and rejection logic are this repository's own.
 
 ## 7. Open work

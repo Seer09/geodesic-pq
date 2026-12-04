@@ -114,7 +114,7 @@ sample `.sk` files reproduce their `.pk` files. See [sigma.md](sigma.md).
 
 ## 7. Measured performance (this machine)
 
-Command: `build/msvc-x64-release/geodesic_bench.exe` (Release, single thread,
+Command: `build/vs2022-x64/Release/geodesic_bench.exe` (Release, single thread,
 MSVC 19.51, x64; two runs shown where the spread is large).
 
 | operation | ms/op |

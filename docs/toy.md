@@ -48,26 +48,30 @@ cross-checked against the BFS orbit size (section 4).
 
 ## 3. Harness
 
-`build/scratch/reftoy/` contains:
+`analysis/toy/` contains:
 
 - `csidh.c/h`, `mont.c/h`, `ui.c/h`, `fp.h`, `params.h`, `rng.h` from the
-  public-domain CSIDH reference (see LICENSE), adapted to MSVC and to a
-  plain-u64 field (`toyfp.cpp` replaces the reference `fp` layer);
+  public-domain CSIDH reference (see `REFERENCE_LICENSE.txt`), adapted to
+  MSVC and to a plain-u64 field (`toyfp.cpp` replaces the reference `fp`
+  layer);
 - `toyd.cpp`: the experiment driver;
-- `toytime.cpp`: action timing;
-- the Python scripts used to search parameters and verify class numbers.
+- `toytime.cpp`: action timing.
 
-Build (inside a vcvars64 shell):
+The Python scripts used to search parameters and verify class numbers were
+kept in a local scratch area and are not shipped.
+
+Build in a **Developer PowerShell for VS 2022**, from `analysis/toy`:
 
 ```text
+if not exist buildobj mkdir buildobj
 cl /nologo /std:c++20 /MD /W4 /EHsc /D_CRT_SECURE_NO_WARNINGS /I . \
    /Tp csidh.c /Tp mont.c /Tp ui.c /Tp toyfp.cpp /Tp toyd.cpp \
-   /Fo:<objdir>\ /Fe:<objdir>\toyd.exe
+   /Fo:buildobj\ /Fe:buildobj\toyd.exe
 ```
 
 ## 4. Results
 
-Run: `build/scratch/reftoy/buildobj/toyd.exe` (Release, MSVC 19.51, one
+Run: `analysis/toy/buildobj/toyd.exe` (Release, MSVC 19.51, one
 thread; 966 s wall clock, dominated by the radius-5 enumeration). Output is
 reproduced verbatim below, annotated.
 
