@@ -1,47 +1,139 @@
 # GEODESIC-PQ
 
-A from-scratch post-quantum encryption suite in C++20, built for MSVC.
+A from-scratch post-quantum encryption suite in C++20 for 64-bit Windows/MSVC.
 
-**Status: research prototype v0.1.0. Not audited. Not for production use.**
+**Status: research prototype v0.1.0. Not independently audited. Not for
+production use.**
 
+## What this is
 
-The project merges two layers under one construction discipline:
+GEODESIC-PQ is an end-to-end testbed for hybrid post-quantum encryption:
 
-- **Lambda (Lambda / ML-KEM-768, FIPS 203)** - the default post-quantum KEM,
-  implemented from the standard and checked byte-for-byte against NIST ACVP
+- **Lambda / ML-KEM-768 (FIPS 203)** - the post-quantum KEM, implemented
+  from the standard and checked byte-for-byte against official NIST ACVP
   vectors.
-- **Sigma (experimental CSIDH-512)** - a commutative-group-action KEM used
-  only to study the isogeny side of the design. Its action is not
-  constant-time and its security level is unverified; it is labelled LAB and
-  is never enabled by default (see docs/sigma.md and docs/parameters.md).
+- **X25519 (RFC 7748)** - the classical KEM component, combined with
+  ML-KEM-768 through an extract-then-expand combiner.
+- **GEODESIC-L3 hybrid** - the default profile: hybrid KEM, HKDF-SHA3-256,
+  and a chunked ChaCha20-Poly1305 container.
+- **Sealed keyfiles** - optional passphrase protection for secret keys.
+- **Sigma (experimental CSIDH-512)** - a LAB-only isogeny KEM for studying
+  the alternative construction. It is variable-time, its security level is
+  unverified, and it is never enabled by default (docs/sigma.md).
 
-The default profile is the **GEODESIC-L3 hybrid**: ML-KEM-768 combined with
-X25519 through an extract-then-expand combiner, protecting payloads with a
-chunked ChaCha20-Poly1305 container.
+The intended uses are reading, review, reproducible experiments, and
+integration prototypes. It is not a supported product.
+
+## What this is not
+
+- **Not production encryption.** It has no independent audit, no external
+  cryptographic review, and no compatibility or support guarantee.
+- **Not FIPS 140-3 validated.** FIPS 203 is the ML-KEM algorithm standard;
+  this implementation is not a certified module.
+- **Not a signature or identity system.** A KEM establishes a shared key,
+  not who created a container. Fingerprints are not signatures.
+- **Not a messaging protocol.** There is no ratchet, forward secrecy,
+  replay protection, key transparency, or multi-user access control.
+- **Not portable.** The supported platform is 64-bit Windows with MSVC;
+  there is no Linux or macOS CSPRNG backend.
+- **Not a replacement for an audited tool** such as age, GPG, or a
+  platform keystore when confidentiality matters.
+
+## Audit status
+
+There has been **no independent security audit** and no formal
+verification. The test suites, ACVP vectors, and dudect-style timing
+campaign are evidence that specific behaviours were checked; they are not
+a security proof. Treat all output as research material.
+
+## Platform support
+
+Supported: **64-bit Windows** with **Visual Studio 2022** (MSVC 19.4x),
+CMake >= 3.28, and Ninja. CI pins `windows-2022`. `src/core/random.cpp`
+deliberately fails to compile on non-Windows platforms because no other
+CSPRNG backend is implemented. Linux, macOS, ARM64, and 32-bit builds are
+not supported.
+
+## Threat model
+
+**Goal.** Protect the confidentiality and integrity of file payloads with
+a recipient's hybrid public key, including against an adversary who records
+ciphertexts now and can later run a quantum computer.
+
+**Assumes.**
+
+- The endpoint, operating system, and build are trusted and free of malware.
+- The recipient's secret key and passphrase remain secret.
+- Public keys and fingerprints are obtained and verified through a channel
+  the user already trusts. A fingerprint is a comparison value, not proof
+  of authorship.
+- The Windows system RNG (`BCryptGenRandom`) is sound.
+- The passphrase, when used, has enough entropy to resist offline guessing.
+
+**Protects against.** An attacker who can read, alter, reorder, or truncate
+containers, provided the hybrid KEM, HKDF/HMAC, SHA3, and
+ChaCha20-Poly1305 assumptions hold. The header, chunk index, final-chunk
+bit, and ciphertext are authenticated. A wrong key or modified container
+fails authentication instead of releasing unauthenticated plaintext.
+
+**Does not protect against.** A compromised endpoint, keylogger, memory
+scraping, physical access, ransomware, or an attacker who obtains the
+secret key or passphrase. It does not hide file sizes, filenames, access
+patterns, or other metadata. It does not prevent replay of a complete,
+previously valid container. It provides no sender authentication and no
+forward secrecy if the long-term secret key is later compromised. It makes
+no formal side-channel guarantee; the Sigma LAB layer is explicitly
+variable-time.
+
+## Known limitations
+
+- **Windows/MSVC only.** The build and RNG backend are not portable.
+- **Sigma is not production cryptography.** CSIDH-512 is variable-time,
+  its security level is unverified, and kill criterion KC-3 keeps it off
+  the default path.
+- **No signatures or sender identity.** Anyone with the public key can
+  create a container; authenticity requires an external signature or a
+  trusted channel.
+- **No forward secrecy.** Compromise of the long-term secret key exposes
+  containers encrypted to it.
+- **PBKDF2 is not memory-hard.** Sealed keyfiles use 100,000
+  PBKDF2-HMAC-SHA3-256 iterations; a weak passphrase remains guessable
+  offline.
+- **Raw keys without `--passphrase`.** The CLI writes unsealed secret keys
+  when passphrase protection is not requested; protect the filesystem and
+  backups accordingly.
+- **Streaming `open`.** Plaintext chunks are released as they authenticate.
+  Callers that need all-or-nothing output must buffer or write to a
+  temporary file and rename only on success.
+- **Limited side-channel evidence.** The dudect-style campaign is a smoke
+  test for gross leaks, not formal constant-time verification.
+- **No audit, no FIPS validation, no standard status.** The container
+  format is a project specification, not an interoperable standard.
 
 ## What works today
 
-| Component | Status | Evidence |
+| Component | Status | Evidence (suite / checks) |
 |---|---|---|
-| ML-KEM-768 keygen/encaps/decaps (FIPS 203) | working | official NIST ACVP JSON: 80 cases, plus 65 internal KAT checks |
-| X25519 (RFC 7748) | working | RFC 7748 vectors, 459 checks |
-| HKDF-SHA3-256, HMAC-SHA3-256 | working | 22 checks + KAT |
-| SHA3/SHAKE (FIPS 202) | working | 459 checks |
-| ChaCha20-Poly1305 (RFC 8439) | working | RFC 8439 vectors, 131 checks |
-| Container v1 (hybrid KEM + chunked DEM) | working | 131 checks incl. tampering |
-| Hybrid KEM combiner | working | 46 checks |
-| Sealed secret-key file (PBKDF2-HMAC-SHA3-256 + ChaCha20-Poly1305) | working | 51 checks incl. tampering |
-| PBKDF2-HMAC-SHA3-256 | working | 26 checks, Python vectors |
-| Key fingerprint (`fingerprint`) | working | SHA3-256, checked against Python |
-| WireGuard preshared-key derivation (`preshared-*`) | working | roundtrip + base64 checked against Python |
-| Sigma KEM (CSIDH-512 LAB) | experimental | 56 checks, toy analysis only |
-| pi BPP provenance generator (`core/pi`) | working | pinned 4 MiB table + 200-digit vector, 17 checks |
-| Sigma toy analysis (G2) | done | orbit 2865 = class number; MitM 3/3 at depth 3; box distance 0.105 at box/h ~ 5 |
+| ML-KEM-768 keygen/encaps/decaps (FIPS 203) | working | ACVP 80 cases (23 harness assertions) + `kem` 49 + `kem-kat` 65 |
+| X25519 (RFC 7748) | working | `curve25519` 11 |
+| HKDF-SHA3-256, HMAC-SHA3-256 | working | `hkdf` 22 |
+| SHA3/SHAKE (FIPS 202) | working | `keccak` 9 |
+| ChaCha20-Poly1305 (RFC 8439) | working | `aead` 33 |
+| Container v1 (hybrid KEM + chunked DEM) | working | `container` 131, including tampering |
+| Hybrid KEM combiner | working | `hybrid` 46 |
+| Sealed secret-key file (PBKDF2-HMAC-SHA3-256 + ChaCha20-Poly1305) | working | `keyfile` 51, including tampering |
+| PBKDF2-HMAC-SHA3-256 | working | `kdf` 26, Python-derived vectors |
+| Key fingerprint (`fingerprint`) | working | manual Python cross-check; no dedicated automated suite |
+| WireGuard preshared-key derivation (`preshared-*`) | working | manual roundtrip and base64 cross-check; no dedicated automated suite |
+| Sigma KEM (CSIDH-512 LAB) | experimental | `sigma-kem` 56; 671 total across the four `sigma-*` suites |
+| pi BPP provenance generator (`core/pi`) | working | `pi` 17; pinned 4 MiB table + 200-digit vector |
+| Sigma toy analysis (G2) | analysis only | orbit 2865 = class number; MitM 3/3 at depth 3; box distance 0.105 at box/h ~ 5; not an automated test |
 
-`geodesic_tests.exe` currently runs 17 test suites (5 974 checks, 0
-failures) and a known-answer self-test, and prints `ALL TESTS PASSED`. The
-pi generator is a provenance artifact only; no key material is derived from
-it (see docs/hodge.md).
+The counts above are a dated snapshot. At the v0.1.0 tree (2026-12-04,
+MSVC x64 Release), `geodesic_tests.exe` reports **17 suites, 5,974 checks,
+0 failures**, then prints `ALL TESTS PASSED`. Re-run the binary and compare;
+the count may change as tests are added. The pi generator is a provenance
+artifact only; no key material is derived from it (see docs/hodge.md).
 
 ## Conformance artifacts
 
