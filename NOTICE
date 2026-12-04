@@ -1,0 +1,7 @@
+GEODESIC-PQ
+Copyright 2026 The GEODESIC-PQ Authors
+
+This product includes software adapted from the CSIDH reference
+implementation by Wouter Castryck, Tanja Lange, Chloe Martindale,
+Lorenz Panny, and Joost Renes, which is in the public domain.
+See analysis/toy/REFERENCE_LICENSE.txt and docs/sigma.md for details.

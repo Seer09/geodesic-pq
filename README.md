@@ -227,8 +227,10 @@ Further reading: [docs/design.md](docs/design.md),
 
 ## License
 
-Code in this repository is provided as-is for research and review. The Sigma
-layer follows the public-domain CSIDH reference implementation by Wouter
-Castryck, Tanja Lange, Chloe Martindale, Lorenz Panny and Joost Renes
+GEODESIC-PQ is licensed under the Apache License, Version 2.0. See
+[LICENSE](LICENSE) and [NOTICE](NOTICE).
+
+The Sigma layer follows the public-domain CSIDH reference implementation by
+Wouter Castryck, Tanja Lange, Chloe Martindale, Lorenz Panny and Joost Renes
 (https://csidh.isogeny.org/), adapted and in places rewritten; see
-docs/sigma.md for the exact provenance.
+docs/sigma.md and analysis/toy/REFERENCE_LICENSE.txt for the exact provenance.
