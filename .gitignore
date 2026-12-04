@@ -1,0 +1,18 @@
+# Build output
+build/
+out/
+.vs/
+CMakeFiles/
+CMakeCache.txt
+CMakeUserPresets.json
+compile_commands.json
+.cache/
+
+# MSVC intermediates and binaries
+*.obj
+*.pdb
+*.ilk
+*.lib
+*.exe
+*.exp
+*.idb

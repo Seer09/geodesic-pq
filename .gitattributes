@@ -1,0 +1,9 @@
+# Source text is stored with LF endings and checked out with LF endings.
+# Test vectors are kept byte-exact: their sizes and hashes are part of the
+# test contract and must not be changed by checkout normalization.
+* text=auto eol=lf
+tests/vectors/** -text -eol
+*.ps1 text eol=lf
+*.pdf binary
+*.png binary
+*.jpg binary
